@@ -142,26 +142,26 @@
   const speak = text => new Promise(res => { if (!window.speechSynthesis) return res();
     try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); if (butler) { u.voice = butler; u.lang = butler.lang; } else u.lang = 'en-GB';
       u.rate = .78; u.pitch = .05; u.volume = 1; u.onend = u.onerror = () => res(); speechSynthesis.speak(u); setTimeout(res, 4500); } catch (e) { res(); } });
-  // Ultron-style sound bed: distorted sub rumble, a deep boom and a metallic hit, in a large echoing space
+  // Ultron-style sound bed: a soft low rumble, a deep boom and a metallic hit, in a large echoing space
   function darkBed(ctx) { if (!ctx) return; try {
     const t = ctx.currentTime + .05, len = 3.4;
-    const master = ctx.createGain(); master.gain.value = .7; master.connect(ctx.destination);
+    const master = ctx.createGain(); master.gain.value = .55; master.connect(ctx.destination);
     // big hall echo made from decaying noise
     const verb = ctx.createConvolver(), ir = ctx.createBuffer(2, ctx.sampleRate * 3, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
     verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .55; verb.connect(wet).connect(master);
     const bus = ctx.createGain(); bus.connect(master); bus.connect(verb);
     const shaper = ctx.createWaveShaper(), curve = new Float32Array(1024);
-    for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 6); } shaper.curve = curve;
+    for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 1.6); } shaper.curve = curve;
     // 1) sub rumble: two detuned saws, distorted, through a slowly opening low-pass
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(70, t); lp.frequency.exponentialRampToValueAtTime(260, t + 1.2); lp.frequency.exponentialRampToValueAtTime(90, t + len);
-    const rg = ctx.createGain(); rg.gain.setValueAtTime(.0001, t); rg.gain.exponentialRampToValueAtTime(.16, t + .7); rg.gain.setValueAtTime(.16, t + len - .9); rg.gain.exponentialRampToValueAtTime(.0001, t + len);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2; lp.frequency.setValueAtTime(70, t); lp.frequency.exponentialRampToValueAtTime(170, t + 1.2); lp.frequency.exponentialRampToValueAtTime(90, t + len);
+    const rg = ctx.createGain(); rg.gain.setValueAtTime(.0001, t); rg.gain.exponentialRampToValueAtTime(.06, t + .7); rg.gain.setValueAtTime(.06, t + len - .9); rg.gain.exponentialRampToValueAtTime(.0001, t + len);
     shaper.connect(lp).connect(rg).connect(bus);
     [41, 41.7, 82.2].forEach(f => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const g = ctx.createGain(); g.gain.value = f > 60 ? .25 : .5; o.connect(g).connect(shaper); o.start(t); o.stop(t + len); });
     // 2) deep boom as the 1 fills
     const bt = t + .4, bo = ctx.createOscillator(), bg = ctx.createGain(); bo.type = 'sine';
     bo.frequency.setValueAtTime(110, bt); bo.frequency.exponentialRampToValueAtTime(32, bt + .7);
-    bg.gain.setValueAtTime(.0001, bt); bg.gain.exponentialRampToValueAtTime(.55, bt + .02); bg.gain.exponentialRampToValueAtTime(.0001, bt + 1.4);
+    bg.gain.setValueAtTime(.0001, bt); bg.gain.exponentialRampToValueAtTime(.28, bt + .02); bg.gain.exponentialRampToValueAtTime(.0001, bt + 1.4);
     bo.connect(bg).connect(bus); bo.start(bt); bo.stop(bt + 1.5);
     // 3) metallic hit: ring-modulated tone plus a filtered noise burst
     const car = ctx.createOscillator(), mod = ctx.createOscillator(), ring = ctx.createGain(), mg = ctx.createGain();
