@@ -127,7 +127,13 @@
 
 
   /* ---------- founder greeting: voice + chime (browsers only allow sound after a click, so it runs on Sign in) ---------- */
-  const GREETING = { say: 'Welcome back, Master Jay.', show: 'Master J.' };
+  const GREETING = { say: 'Welcome back, Master Jay.', show: 'Master J.', clip: 'founder-voice.mp3' };
+  // the recorded villain voice; fetched now so it is ready the moment Sign in is pressed
+  const clipBytes = fetch(GREETING.clip).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  function playClip(ctx, at) { return clipBytes.then(bytes => { if (!ctx || !bytes) return false;
+      return new Promise(ok => ctx.decodeAudioData(bytes.slice(0), ok, () => ok(null))).then(buf => { if (!buf) return false;
+        const src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1.15; src.buffer = buf; src.connect(g).connect(ctx.destination);
+        src.start(ctx.currentTime + at); return new Promise(done => { src.onended = () => done(true); setTimeout(() => done(true), (buf.duration + at) * 1000 + 300); }); }); }); }
   let butler = null;
   const pickVoice = () => { const vs = window.speechSynthesis ? speechSynthesis.getVoices() : []; if (!vs.length) return;
     const prefer = [/Christopher Online/i, /Guy Online/i, /Davis Online/i, /Eric Online/i, /Google UK English Male/i, /^Daniel/i, /Microsoft (George|Ryan|Thomas|David)/i, /^(Arthur|Oliver|Fred)/i];
@@ -171,8 +177,9 @@
     if (/^account\.html/.test(next)) try { sessionStorage.setItem('1pc-no-intro', '1'); } catch (e) {}
     const intro = OnePCIntro('Welcome back', { hold: true });
     darkBed(ctx);
-    const voice = speak(GREETING.say);
-    intro.ready(GREETING.show);
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const voice = playClip(ctx, .45).then(played => played || speak(GREETING.say));
+    intro.ready(GREETING.show, voice);
     await Promise.all([intro.done, voice]);
     location.replace(next);
   }

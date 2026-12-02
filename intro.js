@@ -1,6 +1,6 @@
 /* 1 Percent Club intro: the logo's crimson 1 draws itself, fills, shines, then the screen zooms through it.
    Usage: OnePCIntro('Now reading') starts it; window.__intro.ready('Title') reveals the page and
-   returns a promise that resolves as the zoom begins; window.__intro.done resolves when it has finished.
+   returns a promise that resolves as the zoom begins (ready(title, promise) holds the title until the promise settles); window.__intro.done resolves when it has finished.
    opts.hold ends on a black screen instead of revealing the page (used before moving to another page).
    Skipped for reduced motion or without GSAP. */
 window.OnePCIntro = function (kicker, opts = {}) {
@@ -63,6 +63,7 @@ window.OnePCIntro = function (kicker, opts = {}) {
     if (title) out.to(q('.in-now'), { opacity: 1, duration: .3 })
       .fromTo(q('.in-title'), { opacity: 0, y: 16, letterSpacing: '.18em' }, { opacity: 1, y: 0, letterSpacing: '.01em', duration: .55, ease: 'power3.out' }, '<.05')
       .to({}, { duration: .4 });
+    if (until && !skipped) { out.addPause(); until.then(() => out.resume(), () => out.resume()); }   // hold the title while a voice speaks
     out.add(revealed)
       .to(ov.querySelectorAll('.in-words, .in-skip'), { opacity: 0, y: 18, duration: .3, ease: 'power2.in' })
       .to(q('.in-one'), { scale: 26, duration: .8, ease: 'power3.in', transformOrigin: '60% 49%' }, '<')
@@ -71,10 +72,11 @@ window.OnePCIntro = function (kicker, opts = {}) {
     out.timeScale(skipped ? 5 : OUT_SPEED);
   });
 
-  const skip = () => { if (skipped) return; skipped = true; tl.timeScale(6); if (out) out.timeScale(5); };
+  const skip = () => { if (skipped) return; skipped = true; tl.timeScale(6); if (out) { out.timeScale(5); if (out.paused()) out.resume(); } };
   ov.addEventListener('click', skip);
   addEventListener('keydown', e => { if (!gone && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) skip(); });
   setTimeout(finish, 15000);   // never block the page
 
-  return (window.__intro = { ready(t) { title = t || ''; release(); return zooming; }, done });
+  let until = null;
+  return (window.__intro = { ready(t, waitFor) { title = t || ''; until = waitFor || null; release(); return zooming; }, done });
 };
