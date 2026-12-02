@@ -1,10 +1,12 @@
 /* 1 Percent Club intro: the logo's crimson 1 draws itself, fills, shines, then the screen zooms through it.
    Usage: OnePCIntro('Now reading') starts it; window.__intro.ready('Title') reveals the page and
-   returns a promise that resolves as the zoom begins. Skipped for reduced motion or without GSAP. */
-window.OnePCIntro = function (kicker) {
+   returns a promise that resolves as the zoom begins; window.__intro.done resolves when it has finished.
+   opts.hold ends on a black screen instead of revealing the page (used before moving to another page).
+   Skipped for reduced motion or without GSAP. */
+window.OnePCIntro = function (kicker, opts = {}) {
   try { sessionStorage.removeItem('1pc-intro'); } catch (e) {}
   if (window.__intro) return window.__intro;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !window.gsap) return (window.__intro = { ready: () => Promise.resolve() });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !window.gsap) return (window.__intro = { ready: () => Promise.resolve(), done: Promise.resolve() });
 
   const ONE = 'M228.5 306.75H303.25V568.25H226.75V367.25H200.25ZM242.5 319.25L218.75 354.75H240.25V554.75H289.75V319.25Z';
   const ov = document.createElement('div');
@@ -32,7 +34,8 @@ window.OnePCIntro = function (kicker) {
   let skipped = false, gone = false, title = '', release, revealed;
   const ready = new Promise(r => { release = r; });
   const zooming = new Promise(r => { revealed = r; });
-  const finish = () => { if (gone) return; gone = true; revealed(); if (gate) gate.style.visibility = ''; ov.remove(); };
+  let ended; const done = new Promise(r => { ended = r; });
+  const finish = () => { if (gone) return; gone = true; revealed(); ended(); if (opts.hold) return; if (gate) gate.style.visibility = ''; ov.remove(); };
 
   const SPEED = 2, OUT_SPEED = 1.8;   // overall pace: higher is quicker
   const tl = gsap.timeline({ defaults: { ease: 'power3.out' } }).timeScale(SPEED);
@@ -64,7 +67,7 @@ window.OnePCIntro = function (kicker) {
       .to(ov.querySelectorAll('.in-words, .in-skip'), { opacity: 0, y: 18, duration: .3, ease: 'power2.in' })
       .to(q('.in-one'), { scale: 26, duration: .8, ease: 'power3.in', transformOrigin: '60% 49%' }, '<')
       .to(ov.querySelectorAll('.in-glow, .in-grid'), { opacity: 0, duration: .5 }, '<')
-      .to(ov, { opacity: 0, duration: .35, ease: 'power1.in' }, '-=.3');
+      .to(opts.hold ? q('.in-core') : ov, { opacity: 0, duration: .35, ease: 'power1.in' }, '-=.3');
     out.timeScale(skipped ? 5 : OUT_SPEED);
   });
 
@@ -73,5 +76,5 @@ window.OnePCIntro = function (kicker) {
   addEventListener('keydown', e => { if (!gone && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) skip(); });
   setTimeout(finish, 15000);   // never block the page
 
-  return (window.__intro = { ready(t) { title = t || ''; release(); return zooming; } });
+  return (window.__intro = { ready(t) { title = t || ''; release(); return zooming; }, done });
 };

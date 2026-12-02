@@ -85,6 +85,8 @@
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script src="intro.js"></script>
 <script>
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -123,10 +125,43 @@
   sb.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') { recovering = true; show('new'); } });
   sb.auth.getSession().then(({ data }) => { if (data.session && !recovering && !/type=recovery/.test(location.hash)) location.replace(next); });
 
+
+  /* ---------- founder greeting: voice + chime (browsers only allow sound after a click, so it runs on Sign in) ---------- */
+  const GREETING = { say: 'Welcome back, Master Jay.', show: 'Master J.' };
+  let butler = null;
+  const pickVoice = () => { const vs = window.speechSynthesis ? speechSynthesis.getVoices() : []; if (!vs.length) return;
+    const prefer = [/^Daniel/i, /Google UK English Male/i, /Microsoft (Ryan|George|Thomas|Oliver)/i, /^(Arthur|Oliver|Malcolm)/i];
+    butler = prefer.map(re => vs.find(v => re.test(v.name))).find(Boolean) || vs.find(v => /en[-_]GB/i.test(v.lang) && /male/i.test(v.name)) || vs.find(v => /en[-_]GB/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null; };
+  if (window.speechSynthesis) { pickVoice(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', pickVoice); }
+  const speak = text => new Promise(res => { if (!window.speechSynthesis) return res();
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); if (butler) { u.voice = butler; u.lang = butler.lang; } else u.lang = 'en-GB';
+      u.rate = .9; u.pitch = .8; u.volume = 1; u.onend = u.onerror = () => res(); speechSynthesis.speak(u); setTimeout(res, 4500); } catch (e) { res(); } });
+  function chime(ctx) { if (!ctx) return; try { const t = ctx.currentTime + .05, out = ctx.createGain(); out.gain.value = .9; out.connect(ctx.destination);
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(80, t); o.frequency.exponentialRampToValueAtTime(220, t + .5);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.09, t + .35); g.gain.exponentialRampToValueAtTime(.0001, t + .9); o.connect(g).connect(out); o.start(t); o.stop(t + 1);
+      [880, 1320, 1760].forEach((f, i) => { const o2 = ctx.createOscillator(), g2 = ctx.createGain(); o2.type = 'sine'; o2.frequency.value = f;
+        g2.gain.setValueAtTime(.0001, t + .42); g2.gain.exponentialRampToValueAtTime(.05 / (i + 1), t + .45); g2.gain.exponentialRampToValueAtTime(.0001, t + 1.7);
+        o2.connect(g2).connect(out); o2.start(t + .42); o2.stop(t + 1.8); }); } catch (e) {} }
+  async function founderWelcome(ctx) {
+    if (/^account\.html/.test(next)) try { sessionStorage.setItem('1pc-no-intro', '1'); } catch (e) {}
+    const intro = OnePCIntro('Welcome back', { hold: true });
+    chime(ctx);
+    const voice = speak(GREETING.say);
+    intro.ready(GREETING.show);
+    await Promise.all([intro.done, voice]);
+    location.replace(next);
+  }
+
   forms.in.addEventListener('submit', async e => { e.preventDefault(); const f = forms.in, email = $('#inEmail').value.trim(), pw = $('#inPass').value;
     if (!validEmail(email)) return say(f, 'Enter a valid email address.'); if (!pw) return say(f, 'Enter your password.');
-    busy(f, true); const { error } = await sb.auth.signInWithPassword({ email, password: pw }); busy(f, false);
-    if (error) return say(f, friendly(error)); say(f, 'Signed in. Opening your desk…', true); flagIntro(); location.replace(next); });
+    let actx = null; try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (err) {}   // made during the click so sound is allowed
+    busy(f, true); const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+    if (error) { busy(f, false); return say(f, friendly(error)); }
+    let founder = false; try { const r = await sb.from('profiles').select('is_admin').eq('id', data.user.id).single(); founder = !!(r.data && r.data.is_admin); } catch (err) {}
+    busy(f, false);
+    if (founder) { say(f, 'Welcome back, Master J.', true); return founderWelcome(actx); }
+    if (actx) actx.close().catch(() => {});
+    say(f, 'Signed in. Opening your desk…', true); flagIntro(); location.replace(next); });
 
   forms.up.addEventListener('submit', async e => { e.preventDefault(); const f = forms.up, name = $('#upName').value.trim(), email = $('#upEmail').value.trim(), pw = $('#upPass').value;
     if (name.length < 2) return say(f, 'Enter your name.'); if (!validEmail(email)) return say(f, 'Enter a valid email address.');

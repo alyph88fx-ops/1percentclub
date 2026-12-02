@@ -101,7 +101,8 @@
 <script>
 (async () => {
   // the logo intro plays every time the desk opens
-  OnePCIntro(/type=signup/.test(location.hash) ? 'Welcome to the club' : 'Welcome back');
+  const playedAtSignIn = (() => { try { const v = sessionStorage.getItem('1pc-no-intro'); sessionStorage.removeItem('1pc-no-intro'); return v === '1'; } catch (e) { return false; } })();
+  if (!playedAtSignIn) OnePCIntro(/type=signup/.test(location.hash) ? 'Welcome to the club' : 'Welcome back');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(pointer: fine)').matches;
   const hasGsap = typeof window.gsap !== 'undefined';
