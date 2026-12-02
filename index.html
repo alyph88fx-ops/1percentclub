@@ -297,6 +297,7 @@ canvas.chart { width: 100%; height: 100%; min-height: 340px; display: block; tou
 .cal-row, .sig-row { display: grid; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid rgba(37,38,44,.6); font-size: 14px; }
 .cal-row { grid-template-columns: 96px 44px 1fr auto; }
 .cal-row.next { background: rgba(220,20,60,.08); }
+.cal-row.cal-empty { grid-template-columns: 1fr; padding-block: 18px; }
 .cal-row .cd { font: 500 13px/1 var(--f-num); color: var(--crimson-hi); }
 .cal-row .ccy { font: 700 11px/1 var(--f-ui); letter-spacing: .08em; padding: 5px 6px; background: var(--panel-2); text-align: center; }
 .cal-row .ev { min-width: 0; display: grid; gap: 2px; } .cal-row .ev-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -690,7 +691,7 @@ footer { border-top: 1px solid var(--line); padding-top: 56px; padding-bottom: c
           </div>
         </div>
         <div class="term-foot">
-          <div class="pane"><div class="pane-h">Economic calendar <small id="calTag">Sample schedule</small></div><ul id="calList"></ul></div>
+          <div class="pane"><div class="pane-h">Economic calendar · USD high impact <small id="calTag">Sample schedule</small></div><ul id="calList"></ul></div>
           <div class="pane"><div class="pane-h">Session timeline <small>Malaysia time</small></div><ul id="sigList"></ul></div>
         </div>
       </div>
@@ -1253,10 +1254,10 @@ footer { border-top: 1px solid var(--line); padding-top: 56px; padding-bottom: c
   const escH = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const IMPACT = { High: 'h', Medium: 'm', Low: 'l' }, IMPACT_NAME = { h: 'High', m: 'Medium', l: 'Low' };
   const calT0 = Date.now();
-  let calEvents = [['USD', 'Non-Farm Payrolls', 'h', 8073], ['EUR', 'ECB Rate Decision', 'h', 18130], ['GBP', 'CPI y/y', 'm', 34805], ['USD', 'FOMC Minutes', 'h', 94260], ['AUD', 'Employment Change', 'm', 113100]]
+  let calEvents = [['USD', 'Non-Farm Payrolls', 'h', 8073], ['USD', 'CPI m/m', 'h', 18130], ['USD', 'ISM Services PMI', 'h', 34805], ['USD', 'FOMC Minutes', 'h', 94260], ['USD', 'Retail Sales m/m', 'h', 113100]]
     .map(([ccy, title, imp, secs]) => ({ ccy, title, imp, at: calT0 + secs * 1000, fc: '', pv: '' }));
   function renderCal() {
-    calList.innerHTML = calEvents.map((e, i) => `<li class="cal-row${i === 0 ? ' next' : ''}"><span class="cd" data-at="${e.at}"></span><span class="ccy">${escH(e.ccy)}</span>`
+    calList.innerHTML = !calEvents.length ? '<li class="cal-row cal-empty"><span class="ev"><span class="ev-t">No more high-impact USD news this week</span><small>Next week\'s red folders appear here once ForexFactory publishes them.</small></span></li>' : calEvents.map((e, i) => `<li class="cal-row${i === 0 ? ' next' : ''}"><span class="cd" data-at="${e.at}"></span><span class="ccy">${escH(e.ccy)}</span>`
       + `<span class="ev"><span class="ev-t">${escH(e.title)}</span>${e.fc || e.pv ? `<small>Forecast ${escH(e.fc || '–')} · Previous ${escH(e.pv || '–')}</small>` : ''}</span>`
       + `<span class="impact ${e.imp}" aria-label="${IMPACT_NAME[e.imp]} impact"><i></i><i></i><i></i></span></li>`).join('');
     tickCal();
@@ -1271,9 +1272,8 @@ footer { border-top: 1px solid var(--line); padding-top: 56px; padding-bottom: c
   fetch('calendar.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(list => {
     if (!Array.isArray(list)) return;
     const soon = Date.now() - 30 * 60e3, upcoming = list.filter(e => IMPACT[e.impact] && Date.parse(e.date) > soon).sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
-    // high and medium impact first; low impact only fills in late in the week
-    const pick = [...upcoming.filter(e => e.impact !== 'Low'), ...upcoming.filter(e => e.impact === 'Low')].slice(0, 5).sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
-    if (!pick.length) return;
+    // USD red folders (high impact) only
+    const pick = upcoming.filter(e => e.country === 'USD' && e.impact === 'High').slice(0, 5);
     calEvents = pick.map(e => ({ ccy: e.country, title: e.title, imp: IMPACT[e.impact], at: Date.parse(e.date), fc: e.forecast, pv: e.previous }));
     renderCal();
     calTag.innerHTML = '<span class="dot-live"></span>Live · <a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener">ForexFactory</a>';
