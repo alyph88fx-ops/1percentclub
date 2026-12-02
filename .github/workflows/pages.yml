@@ -45,6 +45,11 @@ jobs:
           else
             echo "Calendar feed unavailable; publishing without calendar.json"
           fi
+      - name: Fetch fundamental news (Investing.com RSS - oil, gold, war, USD, rates, Fed, inflation)
+        run: |
+          # Headlines and links only; merged with the list already on the site. If every feed fails, the previous list is kept.
+          if python3 tools/fetch-news.py; then cp news.json _site/news.json
+          else curl -fsS --max-time 20 https://1-percentclub.com/news.json -o _site/news.json || echo "No news list this run"; fi
       - name: Fetch real EUR/USD hourly candles (indicator demo)
         run: |
           python3 - <<'PY'

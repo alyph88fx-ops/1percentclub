@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="desk.css?v=eb4620c0">
+<link rel="stylesheet" href="desk.css?v=fe2c6885">
 </head>
 <body>
 <div class="noise" aria-hidden="true"></div>
@@ -153,6 +153,7 @@
 
   /* ---------------------------------------------------------------- icons */
   const ic = {
+    news: '<path d="M4 4h13v16H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v10a2 2 0 0 1-2 2"/><path d="M8 8h5M8 12h5M8 16h3"/>',
     terminal: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/>',
     today: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM13 3v6h8V3zM3 21h8v-6H3z"/>',
     library: '<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',
@@ -194,7 +195,16 @@
     if (D.profile.is_admin) D.done = new Set(D.milestones.map(x => x.id));   // founder: every milestone complete D.days = new Set(must(a).map(x => x.day));
     D.sessions = must(s); D.reminders = new Set(must(r).map(x => x.session_id)); D.news = must(n);
     await loadTickets();
+    loadFund();
   }
+
+  /* ---------------------------------------------------------------- fundamental news (news.json, built hourly from Investing.com) */
+  let fundFilter = 'All';
+  D.fund = null;
+  function loadFund() { return fetch('news.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(j => { D.fund = j && Array.isArray(j.items) ? j : false; }).catch(() => { if (!D.fund) D.fund = false; })
+    .then(() => { if (room === 'news') show('news', false, false); }); }
+  setInterval(() => { if (!document.hidden) loadFund(); }, 10 * 60e3);
 
   /* ---------------------------------------------------------------- derived */
   const founder = () => !!D.profile.is_admin;   // the founder has every plan and every level
@@ -274,7 +284,7 @@
   }
 
   /* ---------------------------------------------------------------- rooms */
-  const ROOMS = [['today', 'Today'], ['terminal', 'Terminal'], ['library', 'Library'], ['live', 'Live'], ['path', 'Path'], ['membership', 'Membership'], ['support', 'Support']];
+  const ROOMS = [['today', 'Today'], ['terminal', 'Terminal'], ['news', 'Fundamentals'], ['library', 'Library'], ['live', 'Live'], ['path', 'Path'], ['membership', 'Membership'], ['support', 'Support']];
   const lessonRow = v => { const p = prog(v.id), pct = lessonPct(v);
     return `<div class="vrow"><span class="mini">${media(v)}${v.duration_secs ? `<span class="d">${mmss(v.duration_secs)}</span>` : ''}</span><div><b>${esc(v.title)}${newPill(v)}</b><small>${esc([v.category, v.level].filter(Boolean).join(' · '))}${!canUse(v.required_plan) ? ' · ' + PLAN_NAME[v.required_plan] : ''} · ${p.completed ? 'Watched' : p.position_secs ? 'Stopped at ' + mmss(p.position_secs) : 'Not started'}</small><div class="bar-p ${p.completed ? 'g' : ''}"><span style="width:${pct * 100}%"></span></div></div>
       <div class="acts">${openBtn(v, p.completed ? 'Rewatch' : p.position_secs ? 'Resume' : 'Watch')}<div class="row" style="gap:12px"><button class="x" data-act="save" data-id="${v.id}">${p.saved ? 'Saved ✓' : 'Save'}</button><button class="x" data-act="done" data-id="${v.id}">${p.completed ? 'Mark unwatched' : 'Mark watched'}</button></div></div></div>`; };
@@ -284,6 +294,23 @@
       <div class="row" style="gap:12px">${canUse(b.required_plan) && b.media_url ? `<a class="x" href="reader.html?id=${encodeURIComponent(b.id)}" style="color:var(--fg)">Read</a>` : !canUse(b.required_plan) ? lockPill(b.required_plan) : '<span class="x">Coming soon</span>'}<button class="x" data-act="save" data-id="${b.id}">${p.saved ? 'Saved ✓' : 'Save'}</button><button class="x" data-act="done" data-id="${b.id}">${p.completed ? 'Unfinish' : 'Finished'}</button></div></div>`; };
 
   const R = {
+    news() {
+      const all = D.fund ? D.fund.items : null, topics = ['Gold', 'Oil', 'War', 'USD', 'Rates', 'Fed', 'Inflation'];
+      const cls = { Gold: 'a', Oil: 'n', War: 'r', USD: 'g', Rates: 'n', Fed: 'v', Inflation: 'r' };
+      const sub = 'Market-moving headlines on oil, gold, war, the US dollar, interest rates, the Fed and inflation, from Investing.com. Updated every hour.';
+      if (!all) return head('news', 'Fundamental updates', sub) + `<article class="p frame">${empty(D.fund === null ? 'Loading the latest headlines…' : 'Headlines could not be loaded right now. Try again in a few minutes.', '')}</article>`;
+      const list = fundFilter === 'All' ? all : all.filter(x => x.topics.includes(fundFilter));
+      const ago = t => { const m = Math.max(1, Math.round((Date.now() - Date.parse(t)) / 6e4)); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+      const myt = t => new Date(t).toLocaleString('en-GB', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).replace(',', '') + ' MYT';
+      const chips = ['All', ...topics].map(t => `<button class="chip" data-act="fund" data-id="${t}" aria-pressed="${t === fundFilter}">${t}<span>${t === 'All' ? all.length : all.filter(x => x.topics.includes(t)).length}</span></button>`).join('');
+      return head('news', 'Fundamental updates', sub) + `<div class="fund-chips" role="group" aria-label="Filter by topic">${chips}</div>
+        <article class="p frame fund">${list.length ? list.map(x => `<a class="fund-row" href="${esc(x.link)}" target="_blank" rel="noopener">
+          <span class="fund-time"><b>${ago(x.at)}</b><small>${myt(x.at)}</small></span>
+          <span class="fund-main"><b>${esc(x.title)}${Date.now() - Date.parse(x.at) < 2 * 3600e3 ? '<span class="pill r" style="margin-left:8px">New</span>' : ''}</b>
+            <span class="fund-tags">${x.topics.map(t => `<span class="pill ${cls[t] || 'n'}">${t}</span>`).join('')}<small>${x.source && x.source !== 'Investing.com' ? esc(x.source) + ' · ' : ''}Investing.com</small></span></span>
+          ${I('arrow', 'fund-go')}</a>`).join('') : empty(`No ${fundFilter} headlines in the last 7 days.`, '')}</article>
+        <p class="note" style="margin-top:12px;font-size:12px">Headlines and links from <a href="https://www.investing.com/news/" target="_blank" rel="noopener" style="color:var(--muted)">Investing.com</a>; open a story to read it there. Updated ${D.fund.updated ? ago(D.fund.updated) : 'hourly'}. For information only, not financial advice.</p>`;
+    },
     terminal() { return ''; },   // lives in #termRoom so the live widgets are not reloaded
     today() {
       const inProg = D.lessons.filter(x => x.kind === 'video' && canUse(x.required_plan) && !prog(x.id).completed);
@@ -475,6 +502,7 @@
           const m = D.milestones.find(x => x.id === id); paintId(); show('path', false, false); toast(on ? `+${m.xp} XP. Milestone ticked.` : `Milestone unticked. −${m.xp} XP.`); break; }
         case 'renew': { const on = a.getAttribute('aria-checked') !== 'true'; const { error } = await sb.from('profiles').update({ auto_renew: on }).eq('id', uid); if (error) throw error;
           D.profile.auto_renew = on; a.setAttribute('aria-checked', String(on)); $('#renewNote').textContent = on ? 'Your plan renews automatically.' : D.profile.plan_renews_at ? `Your plan ends on ${fmtD(D.profile.plan_renews_at)}. You keep access until then.` : 'Auto-renew is off.'; toast(on ? 'Auto-renew is on.' : 'Auto-renew is off.'); break; }
+        case 'fund': fundFilter = id; show('news', false, false); break;
         case 'ticket': selTicket = +id; show('support', false, false); break;
         case 'newticket': modal(`<h2 id="modalTitle">New ticket</h2><form id="ticketForm" novalidate style="display:grid;gap:14px"><label for="tSub">Subject<input class="field-in" id="tSub" maxlength="140" placeholder="What do you need help with?"></label>
           <label for="tCat">Topic<select id="tCat"><option>Lessons</option><option>Live sessions</option><option>Account</option><option>Billing</option><option>Other</option></select></label>
