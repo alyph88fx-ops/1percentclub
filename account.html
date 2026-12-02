@@ -87,6 +87,7 @@
 </nav>
 
 <main class="rooms wrap" id="rooms"></main>
+<section class="rooms wrap term-room" id="termRoom" hidden aria-labelledby="tab-terminal"></section>
 <footer class="wrap" style="border-top:1px solid var(--line);padding-block:22px calc(env(safe-area-inset-bottom,0px) + 28px);display:flex;flex-wrap:wrap;gap:8px 22px;font:600 11px/1 var(--f-ui);letter-spacing:.14em;text-transform:uppercase"><a href="terms.html" style="color:var(--muted)">Terms</a><a href="privacy.html" style="color:var(--muted)">Privacy</a><a href="risk.html" style="color:var(--muted)">Risk Disclosure</a><a href="mailto:hello@1-percentclub.com" style="color:var(--muted)">hello@1-percentclub.com</a><a href="https://t.me/LadyJ1PC" target="_blank" rel="noopener" style="color:var(--muted)">Telegram support</a><span style="color:var(--dim);margin-left:auto">Education only, not financial advice</span></footer>
 </div>
 
@@ -98,6 +99,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
 <script src="intro.js"></script>
+<script src="terminal.js"></script>
 <script>
 (async () => {
   // the logo intro plays every time the desk opens
@@ -151,6 +153,7 @@
 
   /* ---------------------------------------------------------------- icons */
   const ic = {
+    terminal: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/>',
     today: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM13 3v6h8V3zM3 21h8v-6H3z"/>',
     library: '<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',
     live: '<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/>',
@@ -271,7 +274,7 @@
   }
 
   /* ---------------------------------------------------------------- rooms */
-  const ROOMS = [['today', 'Today'], ['library', 'Library'], ['live', 'Live'], ['path', 'Path'], ['membership', 'Membership'], ['support', 'Support']];
+  const ROOMS = [['today', 'Today'], ['terminal', 'Terminal'], ['library', 'Library'], ['live', 'Live'], ['path', 'Path'], ['membership', 'Membership'], ['support', 'Support']];
   const lessonRow = v => { const p = prog(v.id), pct = lessonPct(v);
     return `<div class="vrow"><span class="mini">${media(v)}${v.duration_secs ? `<span class="d">${mmss(v.duration_secs)}</span>` : ''}</span><div><b>${esc(v.title)}${newPill(v)}</b><small>${esc([v.category, v.level].filter(Boolean).join(' · '))}${!canUse(v.required_plan) ? ' · ' + PLAN_NAME[v.required_plan] : ''} · ${p.completed ? 'Watched' : p.position_secs ? 'Stopped at ' + mmss(p.position_secs) : 'Not started'}</small><div class="bar-p ${p.completed ? 'g' : ''}"><span style="width:${pct * 100}%"></span></div></div>
       <div class="acts">${openBtn(v, p.completed ? 'Rewatch' : p.position_secs ? 'Resume' : 'Watch')}<div class="row" style="gap:12px"><button class="x" data-act="save" data-id="${v.id}">${p.saved ? 'Saved ✓' : 'Save'}</button><button class="x" data-act="done" data-id="${v.id}">${p.completed ? 'Mark unwatched' : 'Mark watched'}</button></div></div></div>`; };
@@ -281,6 +284,7 @@
       <div class="row" style="gap:12px">${canUse(b.required_plan) && b.media_url ? `<a class="x" href="reader.html?id=${encodeURIComponent(b.id)}" style="color:var(--fg)">Read</a>` : !canUse(b.required_plan) ? lockPill(b.required_plan) : '<span class="x">Coming soon</span>'}<button class="x" data-act="save" data-id="${b.id}">${p.saved ? 'Saved ✓' : 'Save'}</button><button class="x" data-act="done" data-id="${b.id}">${p.completed ? 'Unfinish' : 'Finished'}</button></div></div>`; };
 
   const R = {
+    terminal() { return ''; },   // lives in #termRoom so the live widgets are not reloaded
     today() {
       const inProg = D.lessons.filter(x => x.kind === 'video' && canUse(x.required_plan) && !prog(x.id).completed);
       inProg.sort((a, b) => (D.progress.get(b.id)?.updated_at || '').localeCompare(D.progress.get(a.id)?.updated_at || '') || pubAt(b) - pubAt(a));
@@ -392,6 +396,7 @@
     $$('.tab', rail).forEach(t => t.setAttribute('aria-selected', String(t.dataset.room === id)));
     rooms.setAttribute('aria-labelledby', 'tab-' + id);
     rooms.innerHTML = R[id](); paintCanvases(rooms); tickClocks(); moveInk();
+    const term = id === 'terminal'; rooms.hidden = term; $('#termRoom').hidden = !term; if (term && window.OnePCTerminal) OnePCTerminal.mount($('#termRoom'));
     const t = $(`.tab[data-room="${id}"]`); if (t && !first && push) t.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduce ? 'auto' : 'smooth' });
     if (push && location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
     if (!first && push) { const top = $('.rail').getBoundingClientRect().top + scrollY - $('.bar').offsetHeight; if (Math.abs(scrollY - top) > 4) window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' }); }
