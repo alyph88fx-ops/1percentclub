@@ -59,7 +59,9 @@
 
   const A = { members: [], sessions: [], lessons: [], news: [], tickets: [], msgs: new Map() };
   const loaders = {
-    members: async () => { A.members = must(await sb.from('profiles').select('*').order('created_at', { ascending: false })); },
+    members: async () => { A.members = must(await sb.from('profiles').select('*').order('created_at', { ascending: false }));
+      const extra = await sb.rpc('admin_members'); A.authInfo = !extra.error;   // email confirmed + last sign-in (needs updates-5.sql)
+      if (!extra.error) { const by = new Map((extra.data || []).map(x => [x.id, x])); A.members.forEach(m => { const x = by.get(m.id); if (x) { m.email_confirmed_at = x.email_confirmed_at; m.last_sign_in_at = x.last_sign_in_at; } }); } },
     sessions: async () => { A.sessions = must(await sb.from('live_sessions').select('*').gte('starts_at', new Date(Date.now() - 30 * 864e5).toISOString()).order('starts_at')); },
     lessons: async () => { A.lessons = must(await sb.from('lessons').select('*').order('sort').order('created_at')); },
     news: async () => { A.news = must(await sb.from('announcements').select('*').order('created_at', { ascending: false })); },
@@ -69,7 +71,7 @@
   const who = id => { const m = A.members.find(x => x.id === id); return m ? (m.full_name || m.email) + (m.full_name ? ` <small>${esc(m.email)}</small>` : '') : 'Member'; };
   let selTicket = null;
 
-  const ROOMS = [['tickets', 'Support'], ['sessions', 'Live sessions'], ['lessons', 'Lessons'], ['news', 'News'], ['members', 'Members']];
+  const ROOMS = [['members', 'Members'], ['tickets', 'Support'], ['sessions', 'Live sessions'], ['lessons', 'Lessons'], ['news', 'News']];
   const V = {
     tickets() { const t = A.tickets.find(x => x.id === selTicket) || A.tickets.find(x => x.status === 'open') || A.tickets[0]; if (t) selTicket = t.id;
       const st = { open: ['Needs reply', 'v'], answered: ['Replied', 'g'], closed: ['Closed', 'n'] };
@@ -113,17 +115,32 @@
           <button class="btn btn-red btn-sm" type="submit" style="justify-self:start">Post</button></form></article>
         <article class="p frame"><span class="lbl">Posted</span>${A.news.length ? `<div class="posts">${A.news.map(n => `<div class="post"><div class="row"><span class="pill n">${esc(n.tag)}</span><span class="when">${fmtD(n.created_at)}</span><button class="x" data-act="delNews" data-id="${n.id}" style="margin-left:auto">Delete</button></div><b>${esc(n.title)}</b><p class="note">${esc(n.body)}</p></div>`).join('')}</div>` : '<p class="note">Nothing posted yet.</p>'}</article></div>`; },
     members() {
-      return `<div class="room-head"><div><h2>Members</h2><p>${A.members.length} member(s). Until online checkout is live, set a member's plan here after they pay.</p></div></div>
-        <article class="p frame"><div class="table-wrap"><table class="admin-table"><thead><tr><th>Member</th><th>Joined</th><th>Broker account</th><th>Plan</th><th>Cycle</th><th>Renews</th><th class="r"></th></tr></thead><tbody>${A.members.map(m => `<tr data-member="${m.id}"><td>${esc(m.full_name || '—')}<small>${esc(m.email)} · no. ${m.member_no}${m.is_admin ? ' · founder' : ''}</small></td><td class="n">${fmtD(m.created_at)}</td><td class="n">${m.broker_account ? esc(m.broker_account) : m.is_admin ? '—' : `<span style="color:var(--dim)">${m.broker_status === 'clicked' ? 'Opened link, no number yet' : 'Not yet'}</span>`}</td>
+      const ms = A.members, week = Date.now() - 7 * 864e5, plans = { starter: 0, pro: 0, lifetime: 0 };
+      ms.forEach(m => { plans[m.plan] = (plans[m.plan] || 0) + 1; });
+      const brokerDone = ms.filter(m => m.broker_status === 'opened').length, members = ms.filter(m => !m.is_admin).length;
+      const tile = (n, l) => `<div class="mt"><b>${n}</b><span>${l}</span></div>`;
+      const ago = d => { if (!d) return ''; const m = Math.round((Date.now() - new Date(d)) / 6e4); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+      const broker = m => m.broker_account ? esc(m.broker_account) : m.is_admin ? '—' : `<span style="color:var(--dim)">${m.broker_status === 'clicked' ? 'Opened link, no number yet' : 'Not yet'}</span>`;
+      const status = m => !A.authInfo ? '' : m.email_confirmed_at ? `<small>Email confirmed${m.last_sign_in_at ? ' · last sign-in ' + ago(m.last_sign_in_at) : ''}</small>` : '<small style="color:var(--bear,#ff5d73)">Email not confirmed yet</small>';
+      return `<div class="room-head"><div><h2>Members</h2><p>Everyone who has registered, newest first. Until online checkout is live, set a member's plan here after they pay.</p></div>
+          <button class="btn btn-dark btn-sm" data-act="csv">Download CSV</button></div>
+        <div class="mtiles">${tile(ms.length, 'Registered')}${tile(ms.filter(m => new Date(m.created_at) > week).length, 'New this week')}${tile(plans.starter, 'Starter')}${tile(plans.pro, 'Pro')}${tile(plans.lifetime, 'Lifetime')}${tile(brokerDone + ' / ' + members, 'Broker account added')}</div>
+        <div class="mfind"><input class="field-in" id="mq" type="search" placeholder="Search name, email or broker number" aria-label="Search members" autocomplete="off">
+          <div class="mchips" role="group" aria-label="Filter members">${[['all', 'All'], ['starter', 'Starter'], ['pro', 'Pro'], ['lifetime', 'Lifetime'], ['nobroker', 'Broker pending']].map(([k, l], i) => `<button class="chip" data-mf="${k}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div>
+          <span class="mcount" id="mcount">${ms.length} shown</span></div>
+        <article class="p frame"><div class="table-wrap"><table class="admin-table"><thead><tr><th>No.</th><th>Member</th><th>Joined</th><th>Broker account</th><th>Plan</th><th>Cycle</th><th>Renews</th><th class="r"></th></tr></thead><tbody>${ms.map(m => `<tr data-member="${m.id}" data-plan="${m.plan}" data-broker="${m.is_admin || m.broker_status === 'opened' ? 'done' : 'pending'}" data-find="${esc([m.full_name, m.email, m.broker_account, m.member_no].join(' ').toLowerCase())}">
+          <td class="n">${m.member_no}</td><td>${esc(m.full_name || '—')}${m.is_admin ? ' <span class="pill r" style="margin-left:6px">Founder</span>' : ''}<small>${esc(m.email)}</small>${status(m)}</td><td class="n">${fmtD(m.created_at)}<small>${new Date(m.created_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</small></td><td class="n">${broker(m)}</td>
           <td><select aria-label="Plan" data-f="plan">${planOpts(m.plan)}</select></td><td><select aria-label="Billing cycle" data-f="cycle"><option value="">—</option><option value="monthly"${m.plan_cycle === 'monthly' ? ' selected' : ''}>Monthly</option><option value="yearly"${m.plan_cycle === 'yearly' ? ' selected' : ''}>Yearly</option></select></td>
-          <td><input class="field-in" type="date" aria-label="Renews on" data-f="renews" value="${m.plan_renews_at ? m.plan_renews_at.slice(0, 10) : ''}" style="padding:8px"></td><td class="r"><button class="btn btn-dark btn-sm" data-act="setPlan" data-id="${m.id}">Save</button></td></tr>`).join('')}</tbody></table></div></article>`; }
+          <td><input class="field-in" type="date" aria-label="Renews on" data-f="renews" value="${m.plan_renews_at ? m.plan_renews_at.slice(0, 10) : ''}" style="padding:8px"></td><td class="r"><button class="btn btn-dark btn-sm" data-act="setPlan" data-id="${m.id}">Save</button></td></tr>`).join('')}</tbody></table></div>
+          <p class="note" id="mnone" hidden style="padding:16px">No members match.</p></article>`; }
   };
 
-  const rail = $('#rail'), ink = $('#railInk'), rooms = $('#rooms'); let room = 'tickets';
+  const rail = $('#rail'), ink = $('#railInk'), rooms = $('#rooms'); let room = 'members';
   rail.insertAdjacentHTML('beforeend', ROOMS.map(([id, nm]) => `<button class="tab" role="tab" data-room="${id}" aria-selected="false">${nm}</button>`).join(''));
   function show(id) { room = id; $$('.tab', rail).forEach(t => t.setAttribute('aria-selected', String(t.dataset.room === id))); rooms.innerHTML = V[id]();
     const t = $(`.tab[data-room="${id}"]`); ink.style.left = t.offsetLeft + 'px'; ink.style.width = t.offsetWidth + 'px'; if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
-    const m = $('#msgs'); if (m) m.scrollTop = m.scrollHeight; }
+    const m = $('#msgs'); if (m) m.scrollTop = m.scrollHeight;
+    if (id === 'members' && typeof filterMembers === 'function') { $$('[data-mf]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mf === mFilter))); filterMembers(); } }
   rail.addEventListener('click', async e => { const t = e.target.closest('.tab'); if (!t) return; try { await loaders[t.dataset.room](); } catch (err) { return toast('Could not load. Try again.'); } show(t.dataset.room); });
 
   async function act(fn, ok, reload) { try { await fn(); if (reload) await loaders[reload](); show(room); if (ok) toast(ok); } catch (e) { console.error(e); toast(e.message || 'That did not work. Try again.'); } }
@@ -155,6 +172,20 @@
   });
   $('#editDlg').addEventListener('click', e => { if (e.target.id === 'editDlg') e.target.close(); });
   document.addEventListener('input', e => { if (e.target.id === 'eCover') { const v = fixUrl(e.target.value), im = $('#eCoverImg'); im.style.visibility = v ? 'visible' : 'hidden'; if (v) im.src = v; } });
+  // member register: search + filter without redrawing (keeps typing focus), and CSV download
+  let mFilter = 'all';
+  function filterMembers() { const q = ($('#mq') || {}).value?.trim().toLowerCase() || ''; let n = 0;
+    $$('tr[data-member]').forEach(tr => { const ok = (!q || tr.dataset.find.includes(q)) && (mFilter === 'all' || (mFilter === 'nobroker' ? tr.dataset.broker === 'pending' : tr.dataset.plan === mFilter)); tr.hidden = !ok; if (ok) n++; });
+    if ($('#mcount')) $('#mcount').textContent = n + ' shown'; if ($('#mnone')) $('#mnone').hidden = n > 0; }
+  document.addEventListener('input', e => { if (e.target.id === 'mq') filterMembers(); });
+  document.addEventListener('click', e => { const c = e.target.closest('[data-mf]'); if (!c) return; mFilter = c.dataset.mf; $$('[data-mf]').forEach(b => b.setAttribute('aria-pressed', String(b === c))); filterMembers(); });
+  function membersCsv() {
+    const cell = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const rows = [['Member no', 'Name', 'Email', 'Joined', 'Plan', 'Cycle', 'Renews', 'Broker account', 'Broker step', 'Email confirmed', 'Last sign-in', 'Founder']]
+      .concat(A.members.map(m => [m.member_no, m.full_name, m.email, m.created_at, m.plan, m.plan_cycle, m.plan_renews_at, m.broker_account, m.broker_status, m.email_confirmed_at, m.last_sign_in_at, m.is_admin ? 'yes' : '']));
+    const blob = new Blob(['﻿' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `1pc-members-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+  document.addEventListener('click', e => { if (e.target.closest('[data-act="csv"]')) membersCsv(); });
   // announcements for new lessons land in every member's news and notifications
   const autoAnn = () => { try { return localStorage.getItem('1pc-autoAnn') !== '0'; } catch (e) { return true; } };
   document.addEventListener('change', e => { if (e.target.id === 'autoAnn') try { localStorage.setItem('1pc-autoAnn', e.target.checked ? '1' : '0'); } catch (err) {} });
@@ -185,7 +216,7 @@
 
   try { await Promise.all([loaders.members(), loaders.tickets()]); } catch (e) { console.error(e); return stop('Could not load the Founder page. <a href="" style="color:var(--fg)">Try again</a>.'); }
   const start = (location.hash || '').slice(1); if (V[start] && start !== 'tickets' && start !== 'members') await loaders[start]();
-  show(V[start] ? start : 'tickets'); $('#gate').hidden = true;
+  show(V[start] ? start : 'members'); $('#gate').hidden = true;
 })();
 </script>
 </body>
