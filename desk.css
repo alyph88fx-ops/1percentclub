@@ -418,3 +418,20 @@ dialog.wide .modal { gap: 14px; }
 .tg-fab svg { width: 18px; height: 18px; flex: none; }
 @media (max-width: 560px) { .tg-fab span { display: none; } .tg-fab { padding: 14px; } }
 @media print { .tg-fab { display: none; } }
+
+/* ---------- intro: the logo's 1 draws, fills and zooms into the page (intro.js) ---------- */
+#intro { position: fixed; inset: 0; z-index: 100; background: #070708; display: grid; place-items: center; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.in-grid { position: absolute; inset: -10%; background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size: 46px 46px;
+  -webkit-mask-image: radial-gradient(circle at 50% 46%, #000 0, transparent 58%); mask-image: radial-gradient(circle at 50% 46%, #000 0, transparent 58%); }
+.in-glow { position: absolute; left: 50%; top: 44%; width: 80vmin; height: 80vmin; margin: -40vmin 0 0 -40vmin; border-radius: 50%; background: radial-gradient(circle, rgba(220,20,60,.42), rgba(220,20,60,0) 62%); }
+.in-scan { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, transparent, #ff2d55 30%, #ffd0da 50%, #ff2d55 70%, transparent); box-shadow: 0 0 18px 2px rgba(255,45,85,.7); opacity: 0; }
+.in-core { position: relative; display: grid; justify-items: center; gap: 16px; text-align: center; padding: 24px; }
+.in-mark { position: relative; display: grid; place-items: center; }
+.in-one { height: min(34vh, 270px); width: auto; overflow: visible; filter: drop-shadow(0 0 22px rgba(255,45,85,.5)); }
+.in-spark { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; background: #ff2d55; box-shadow: 0 0 10px #ff2d55; opacity: 0; }
+.in-words { position: absolute; top: calc(100% + 2px); left: 50%; width: min(92vw, 760px); margin-left: calc(min(92vw, 760px) / -2); display: grid; justify-items: center; gap: 12px; }
+.in-word { font: 700 clamp(17px, 2.8vw, 26px)/1 'Chakra Petch', sans-serif; letter-spacing: .34em; padding-left: .34em; text-transform: uppercase; white-space: nowrap; }
+.in-word span { display: inline-block; background: linear-gradient(180deg, #ffffff 0%, #c9ccd3 38%, #7b808a 52%, #e6e8ee 70%, #9aa0aa 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.in-now { font: 700 11px/1 'Chakra Petch', sans-serif; letter-spacing: .26em; text-transform: uppercase; color: #ff2d55; opacity: 0; margin-top: 6px; }
+.in-title { font: 400 clamp(26px, 4.4vw, 46px)/1.04 Anton, sans-serif; text-transform: uppercase; color: #ecebe6; max-width: 20ch; text-wrap: balance; opacity: 0; }
+.in-skip { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); left: 0; right: 0; text-align: center; font: 600 10px/1 'Chakra Petch', sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #5f5e5a; }

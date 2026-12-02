@@ -40,49 +40,9 @@
     .r-help { white-space: normal; width: calc(100% - 32px); }
   }
 
-  /* ---------- intro: the logo's 1 ---------- */
-  #intro { position: fixed; inset: 0; z-index: 100; background: #070708; display: grid; place-items: center; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .in-grid { position: absolute; inset: -10%; background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size: 46px 46px;
-    -webkit-mask-image: radial-gradient(circle at 50% 46%, #000 0, transparent 58%); mask-image: radial-gradient(circle at 50% 46%, #000 0, transparent 58%); }
-  .in-glow { position: absolute; left: 50%; top: 44%; width: 80vmin; height: 80vmin; margin: -40vmin 0 0 -40vmin; border-radius: 50%; background: radial-gradient(circle, rgba(220,20,60,.42), rgba(220,20,60,0) 62%); }
-  .in-scan { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, transparent, #ff2d55 30%, #ffd0da 50%, #ff2d55 70%, transparent); box-shadow: 0 0 18px 2px rgba(255,45,85,.7); opacity: 0; }
-  .in-core { position: relative; display: grid; justify-items: center; gap: 16px; text-align: center; padding: 24px; }
-  .in-mark { position: relative; display: grid; place-items: center; }
-  .in-one { height: min(34vh, 270px); width: auto; overflow: visible; filter: drop-shadow(0 0 22px rgba(255,45,85,.5)); }
-  .in-spark { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; background: #ff2d55; box-shadow: 0 0 10px #ff2d55; opacity: 0; }
-  .in-words { position: absolute; top: calc(100% + 2px); left: 50%; width: min(92vw, 760px); margin-left: calc(min(92vw, 760px) / -2); display: grid; justify-items: center; gap: 12px; }
-  .in-word { font: 700 clamp(17px, 2.8vw, 26px)/1 'Chakra Petch', sans-serif; letter-spacing: .34em; padding-left: .34em; text-transform: uppercase; white-space: nowrap; }
-  .in-word span { display: inline-block; background: linear-gradient(180deg, #ffffff 0%, #c9ccd3 38%, #7b808a 52%, #e6e8ee 70%, #9aa0aa 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .in-now { font: 700 11px/1 'Chakra Petch', sans-serif; letter-spacing: .26em; text-transform: uppercase; color: #ff2d55; opacity: 0; margin-top: 6px; }
-  .in-title { font: 400 clamp(26px, 4.4vw, 46px)/1.04 Anton, sans-serif; text-transform: uppercase; color: #ecebe6; max-width: 20ch; text-wrap: balance; opacity: 0; }
-  .in-skip { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); left: 0; right: 0; text-align: center; font: 600 10px/1 'Chakra Petch', sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #5f5e5a; }
 </style>
 </head>
 <body>
-<div id="intro" aria-hidden="true">
-  <div class="in-grid"></div><div class="in-glow"></div><div class="in-scan"></div>
-  <div class="in-core">
-    <div class="in-mark">
-      <svg class="in-one" viewBox="190 296 124 286" role="presentation">
-        <defs>
-          <linearGradient id="inFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4d6d"/><stop offset=".55" stop-color="#dc143c"/><stop offset="1" stop-color="#8f0b26"/></linearGradient>
-          <linearGradient id="inSheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-          <clipPath id="inFlood"><rect id="inFloodRect" x="180" y="582" width="150" height="300"/></clipPath>
-          <clipPath id="inShape"><path clip-rule="evenodd" d="M228.5 306.75H303.25V568.25H226.75V367.25H200.25ZM242.5 319.25L218.75 354.75H240.25V554.75H289.75V319.25Z"/></clipPath>
-        </defs>
-        <path id="inDraw" d="M228.5 306.75H303.25V568.25H226.75V367.25H200.25ZM242.5 319.25L218.75 354.75H240.25V554.75H289.75V319.25Z" fill="none" stroke="#ff2d55" stroke-width="2.4" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
-        <path d="M228.5 306.75H303.25V568.25H226.75V367.25H200.25ZM242.5 319.25L218.75 354.75H240.25V554.75H289.75V319.25Z" fill="url(#inFill)" fill-rule="evenodd" clip-path="url(#inFlood)"/>
-        <g clip-path="url(#inShape)"><rect id="inSheenRect" x="150" y="290" width="46" height="300" fill="url(#inSheen)" transform="skewX(-18)"/></g>
-      </svg>
-    </div>
-    <div class="in-words">
-      <div class="in-word" id="inWord"></div>
-      <div class="in-now">Now reading</div>
-      <div class="in-title" id="inTitle"></div>
-    </div>
-  </div>
-  <div class="in-skip">Tap to skip</div>
-</div>
 <div class="gate" id="gate" role="status" aria-live="polite"><div class="inner"><span class="spin" aria-hidden="true"></span><p id="gateMsg">Opening your ebook…</p></div></div>
 <div class="reader">
   <header class="r-bar">
@@ -101,61 +61,10 @@
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
-<script>
-// Intro: plays while the ebook loads; the main script calls __intro.ready(title) when it is ready.
-(() => {
-  const ov = document.getElementById('intro');
-  let release, title = '';
-  const ready = new Promise(r => { release = r; });
-  window.__intro = { ready(t) { title = t || ''; release(); } };
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !window.gsap) { ov.remove(); return; }
-  document.getElementById('gate').hidden = true;
-  const q = s => ov.querySelector(s);
-  q('#inWord').innerHTML = 'PERCENT CLUB'.split('').map(c => `<span>${c === ' ' ? '&nbsp;' : c}</span>`).join('');
-  const mark = q('.in-mark'), sparks = [];
-  for (let i = 0; i < 16; i++) { const d = document.createElement('i'); d.className = 'in-spark'; mark.appendChild(d); sparks.push(d); }
-  let skipped = false, gone = false;
-  const finish = () => { if (gone) return; gone = true; ov.remove(); };
-
-  const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-  tl.from('.in-glow', { scale: .4, opacity: 0, duration: 1 }, 0)
-    .from('.in-grid', { opacity: 0, duration: .8 }, 0)
-    .fromTo('.in-scan', { top: '0%', opacity: .9 }, { top: '100%', opacity: 0, duration: 1.1, ease: 'power1.inOut' }, .05)
-    .to('#inDraw', { strokeDashoffset: 0, duration: 1, ease: 'power2.inOut' }, .1)
-    .to('#inFloodRect', { attr: { y: 296 }, duration: .65, ease: 'power3.inOut' }, .8)
-    .to('#inDraw', { opacity: .25, duration: .4 }, 1.2)
-    .add(() => sparks.forEach(d => { const a = Math.random() * Math.PI * 2, r = 70 + Math.random() * 120;
-      gsap.fromTo(d, { x: 0, y: 0, opacity: 1, scale: 1 }, { x: Math.cos(a) * r, y: Math.sin(a) * r, opacity: 0, scale: .3, duration: .9 + Math.random() * .5, ease: 'power2.out' }); }), 1.3)
-    .fromTo('.in-one', { scale: 1 }, { scale: 1.06, duration: .18, yoyo: true, repeat: 1, ease: 'power2.out' }, 1.3)
-    .fromTo('#inSheenRect', { x: -40 }, { x: 260, duration: .75, ease: 'power2.inOut' }, 1.35)
-    .from('#inWord span', { y: 26, opacity: 0, duration: .45, stagger: .035 }, 1.15);
-
-  // gentle breathing while the ebook is still loading
-  const breathe = gsap.to('.in-glow', { scale: 1.12, opacity: .7, duration: .9, yoyo: true, repeat: -1, ease: 'sine.inOut', paused: true });
-  tl.eventCallback('onComplete', () => breathe.play());
-
-  Promise.all([new Promise(r => tl.eventCallback('onComplete', () => { breathe.play(); r(); })), ready]).then(() => {
-    breathe.kill();
-    q('#inTitle').textContent = title;
-    const out = gsap.timeline({ onComplete: finish });
-    if (title) out.to('.in-now', { opacity: 1, y: 0, duration: .3 })
-      .fromTo('.in-title', { opacity: 0, y: 16, letterSpacing: '.18em' }, { opacity: 1, y: 0, letterSpacing: '.01em', duration: .55, ease: 'power3.out' }, '<.05')
-      .to({}, { duration: .4 });
-    out.to('.in-words, .in-skip', { opacity: 0, y: 18, duration: .3, ease: 'power2.in' })
-      .to('.in-one', { scale: 26, duration: .8, ease: 'power3.in', transformOrigin: '60% 49%' }, '<')
-      .to('.in-glow, .in-grid', { opacity: 0, duration: .5 }, '<')
-      .to(ov, { opacity: 0, duration: .35, ease: 'power1.in' }, '-=.3');
-    if (skipped) out.timeScale(3);
-  });
-
-  const skip = () => { if (skipped) return; skipped = true; tl.timeScale(4); gsap.globalTimeline.getChildren(false, true, true).forEach(t => t !== tl && t.timeScale && t.timeScale(3)); };
-  ov.addEventListener('click', skip);
-  addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') skip(); });
-  setTimeout(finish, 15000);   // never block the ebook
-})();
-</script>
+<script src="intro.js"></script>
 <script>
 (async () => {
+  OnePCIntro('Now reading');
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const gate = $('#gate'), stage = $('#stage');

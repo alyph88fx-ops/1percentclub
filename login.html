@@ -89,7 +89,8 @@
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const cfg = window.ONEPC || {}, params = new URLSearchParams(location.search);
-  const next = /^[a-z0-9-]+\.html(#[a-z0-9-]+)?$/i.test(params.get('next') || '') ? params.get('next') : 'account.html';
+  const next = /^[a-z0-9-]+\.html(\?id=[\w-]+)?(#[a-z0-9-]+)?$/i.test(params.get('next') || '') ? params.get('next') : 'account.html';
+  const flagIntro = () => { try { sessionStorage.setItem('1pc-intro', '1'); } catch (e) {} };
   const forms = { in: $('#formIn'), up: $('#formUp'), forgot: $('#formForgot'), new: $('#formNew') };
   function show(k) { Object.entries(forms).forEach(([key, f]) => { f.hidden = key !== k; });
     $('#tab-in').setAttribute('aria-selected', String(k === 'in')); $('#tab-up').setAttribute('aria-selected', String(k === 'up'));
@@ -125,14 +126,14 @@
   forms.in.addEventListener('submit', async e => { e.preventDefault(); const f = forms.in, email = $('#inEmail').value.trim(), pw = $('#inPass').value;
     if (!validEmail(email)) return say(f, 'Enter a valid email address.'); if (!pw) return say(f, 'Enter your password.');
     busy(f, true); const { error } = await sb.auth.signInWithPassword({ email, password: pw }); busy(f, false);
-    if (error) return say(f, friendly(error)); say(f, 'Signed in. Opening your desk…', true); location.replace(next); });
+    if (error) return say(f, friendly(error)); say(f, 'Signed in. Opening your desk…', true); flagIntro(); location.replace(next); });
 
   forms.up.addEventListener('submit', async e => { e.preventDefault(); const f = forms.up, name = $('#upName').value.trim(), email = $('#upEmail').value.trim(), pw = $('#upPass').value;
     if (name.length < 2) return say(f, 'Enter your name.'); if (!validEmail(email)) return say(f, 'Enter a valid email address.');
     if (pw.length < 8) return say(f, 'Choose a password with at least 8 characters.'); if (!$('#upAgree').checked) return say(f, 'Tick the box to accept the Terms and Privacy Policy.');
     busy(f, true); const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { full_name: name }, emailRedirectTo: here + 'account.html' } }); busy(f, false);
     if (error) return say(f, friendly(error));
-    if (data.session) { say(f, 'Account created. Opening your desk…', true); location.replace(next); }
+    if (data.session) { say(f, 'Account created. Opening your desk…', true); flagIntro(); location.replace(next); }
     else say(f, `Almost there: we sent a confirmation link to ${email}. Open it to activate your account (check Spam if you don't see it).`, true); });
 
   forms.forgot.addEventListener('submit', async e => { e.preventDefault(); const f = forms.forgot, email = $('#fgEmail').value.trim();
