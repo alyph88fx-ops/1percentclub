@@ -66,6 +66,7 @@
       <label for="upPass">Password (at least 8 characters)<input class="field-in" id="upPass" type="password" autocomplete="new-password" minlength="8" required></label>
       <label class="check" for="upAgree"><input type="checkbox" id="upAgree"><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>, and I understand trading carries risk (<a href="risk.html" target="_blank" rel="noopener">Risk Disclosure</a>).</span></label>
       <button class="btn btn-red" type="submit">Create free account</button>
+      <p class="note" id="brokerNote" hidden style="font-size:13px">Step 1 of 2. Next, you open your trading account with our partner broker to unlock your desk.</p>
       <div class="alt"><span>Already a member? <button type="button" data-tab="in">Sign in</button></span></div>
       <p class="form-msg" aria-live="polite"></p>
     </form>
@@ -128,6 +129,7 @@
     Object.values(forms).forEach(f => f.hidden = true); $('.tabs').hidden = true; $('#setupNote').hidden = false; return;
   }
   const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+  if (cfg.broker && cfg.broker.url) $('#brokerNote').hidden = false;
   const here = location.origin + location.pathname.replace(/[^/]*$/, '');
 
   let recovering = false;
