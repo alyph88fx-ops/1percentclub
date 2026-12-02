@@ -408,3 +408,13 @@ dialog::backdrop { background: rgba(0,0,0,.72); -webkit-backdrop-filter: blur(4p
 @media (max-width: 960px) { .admin-grid { grid-template-columns: 1fr; } .admin-form .two { grid-template-columns: 1fr; } }
 dialog.wide { max-width: min(980px, calc(100vw - 32px)); }
 dialog.wide .modal { gap: 14px; }
+
+/* floating chat button: opens support on Telegram */
+.tg-fab { position: fixed; z-index: 58; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); display: inline-flex; align-items: center; gap: 10px; padding: 13px 18px 13px 15px; color: #fff; text-decoration: none;
+  background: linear-gradient(180deg, #ff2d55, #dc143c 55%, #a50f2d); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  font: 700 12px/1 'Chakra Petch', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; box-shadow: 0 10px 30px rgba(220, 20, 60, .35); transition: transform .2s, filter .2s; }
+.tg-fab:hover { transform: translateY(-2px); filter: brightness(1.1); }
+.tg-fab:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.tg-fab svg { width: 18px; height: 18px; flex: none; }
+@media (max-width: 560px) { .tg-fab span { display: none; } .tg-fab { padding: 14px; } }
+@media print { .tg-fab { display: none; } }

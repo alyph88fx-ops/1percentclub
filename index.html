@@ -523,6 +523,16 @@ footer { border-top: 1px solid var(--line); padding-top: 56px; padding-bottom: c
 @media (max-width: 860px) { .join-grid { grid-template-columns: 1fr; } .foot { grid-template-columns: 1fr 1fr; } .foot > div:first-child { grid-column: 1 / -1; } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; } }
+
+/* floating chat button: opens support on Telegram */
+.tg-fab { position: fixed; z-index: 58; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); display: inline-flex; align-items: center; gap: 10px; padding: 13px 18px 13px 15px; color: #fff; text-decoration: none;
+  background: linear-gradient(180deg, #ff2d55, #dc143c 55%, #a50f2d); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  font: 700 12px/1 'Chakra Petch', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; box-shadow: 0 10px 30px rgba(220, 20, 60, .35); transition: transform .2s, filter .2s; }
+.tg-fab:hover { transform: translateY(-2px); filter: brightness(1.1); }
+.tg-fab:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.tg-fab svg { width: 18px; height: 18px; flex: none; }
+@media (max-width: 560px) { .tg-fab span { display: none; } .tg-fab { padding: 14px; } }
+@media print { .tg-fab { display: none; } }
 </style>
 
 <div class="noise" aria-hidden="true"></div>
@@ -970,7 +980,7 @@ footer { border-top: 1px solid var(--line); padding-top: 56px; padding-bottom: c
       <div><h4>Tools</h4><ul><li><a href="#desk">The desk</a></li><li><a href="#indicators">Indicators</a></li><li><a href="#hub">The hub</a></li></ul></div>
       <div><h4>Account</h4><ul><li><a href="#pricing">Membership</a></li><li><a href="#join">Start free</a></li><li><a href="account.html">Sign in</a></li></ul></div>
     </div>
-    <nav class="legal-links" aria-label="Legal"><a href="terms.html">Terms of Use</a><a href="privacy.html">Privacy Policy</a><a href="risk.html">Risk Disclosure</a><a href="mailto:hello@1-percentclub.com">hello@1-percentclub.com</a></nav>
+    <nav class="legal-links" aria-label="Legal"><a href="terms.html">Terms of Use</a><a href="privacy.html">Privacy Policy</a><a href="risk.html">Risk Disclosure</a><a href="mailto:hello@1-percentclub.com">hello@1-percentclub.com</a><a href="https://t.me/LadyJ1PC" target="_blank" rel="noopener">Telegram support</a></nav>
     <div class="wordmark-wrap" aria-hidden="true"><img class="wordmark" id="wordmark" src="1pc-logo.webp" alt="" width="821" height="322"></div>
     <div class="risk-note">
       <p><b>Risk warning.</b> Trading foreign exchange, CFDs and crypto on margin carries a high level of risk and may not be suitable for all investors. You could lose more than your initial deposit; read the <a href="risk.html">Risk Disclosure</a>. 1 Percent Club provides education only and does not give investment advice or manage funds. Past performance and backtests are not indicative of future results.</p>
@@ -978,6 +988,7 @@ footer { border-top: 1px solid var(--line); padding-top: 56px; padding-bottom: c
     </div>
   </div>
 </footer>
+<a class="tg-fab" href="https://t.me/LadyJ1PC" target="_blank" rel="noopener" aria-label="Chat with support on Telegram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg><span>Chat with us</span></a>
 
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
