@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Admin · 1 Percent Club</title>
+<title>Founder · 1 Percent Club</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0a0a0c">
@@ -15,15 +15,15 @@
 <link rel="stylesheet" href="desk.css">
 </head>
 <body>
-<div class="gate" id="gate" role="status" aria-live="polite"><div class="inner"><span class="spin" aria-hidden="true"></span><p id="gateMsg">Opening admin…</p></div></div>
+<div class="gate" id="gate" role="status" aria-live="polite"><div class="inner"><span class="spin" aria-hidden="true"></span><p id="gateMsg">Opening the Founder page…</p></div></div>
 <div class="page">
 <header class="bar"><div class="wrap">
   <a class="logo" href="index.html" aria-label="1 Percent Club home"><img src="1pc-logo.webp" alt="1 Percent Club" width="821" height="322"></a>
-  <span class="eyebrow">Admin</span>
+  <span class="eyebrow">Founder</span>
   <a class="back" href="account.html" style="margin-left:auto"><span>Member desk</span></a>
   <button class="btn btn-dark btn-sm" id="signOut" type="button">Sign out</button>
 </div></header>
-<nav class="rail" aria-label="Admin sections"><div class="wrap"><div class="rail-row" id="rail" role="tablist"><span class="rail-ink" id="railInk" aria-hidden="true"></span></div></div></nav>
+<nav class="rail" aria-label="Founder sections"><div class="wrap"><div class="rail-row" id="rail" role="tablist"><span class="rail-ink" id="railInk" aria-hidden="true"></span></div></div></nav>
 <main class="rooms wrap" id="rooms"></main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -111,7 +111,7 @@
         <article class="p frame"><span class="lbl">Posted</span>${A.news.length ? `<div class="posts">${A.news.map(n => `<div class="post"><div class="row"><span class="pill n">${esc(n.tag)}</span><span class="when">${fmtD(n.created_at)}</span><button class="x" data-act="delNews" data-id="${n.id}" style="margin-left:auto">Delete</button></div><b>${esc(n.title)}</b><p class="note">${esc(n.body)}</p></div>`).join('')}</div>` : '<p class="note">Nothing posted yet.</p>'}</article></div>`; },
     members() {
       return `<div class="room-head"><div><h2>Members</h2><p>${A.members.length} member(s). Until online checkout is live, set a member's plan here after they pay.</p></div></div>
-        <article class="p frame"><div class="table-wrap"><table class="admin-table"><thead><tr><th>Member</th><th>Joined</th><th>Plan</th><th>Cycle</th><th>Renews</th><th class="r"></th></tr></thead><tbody>${A.members.map(m => `<tr data-member="${m.id}"><td>${esc(m.full_name || '—')}<small>${esc(m.email)} · no. ${m.member_no}${m.is_admin ? ' · admin' : ''}</small></td><td class="n">${fmtD(m.created_at)}</td>
+        <article class="p frame"><div class="table-wrap"><table class="admin-table"><thead><tr><th>Member</th><th>Joined</th><th>Plan</th><th>Cycle</th><th>Renews</th><th class="r"></th></tr></thead><tbody>${A.members.map(m => `<tr data-member="${m.id}"><td>${esc(m.full_name || '—')}<small>${esc(m.email)} · no. ${m.member_no}${m.is_admin ? ' · founder' : ''}</small></td><td class="n">${fmtD(m.created_at)}</td>
           <td><select aria-label="Plan" data-f="plan">${planOpts(m.plan)}</select></td><td><select aria-label="Billing cycle" data-f="cycle"><option value="">—</option><option value="monthly"${m.plan_cycle === 'monthly' ? ' selected' : ''}>Monthly</option><option value="yearly"${m.plan_cycle === 'yearly' ? ' selected' : ''}>Yearly</option></select></td>
           <td><input class="field-in" type="date" aria-label="Renews on" data-f="renews" value="${m.plan_renews_at ? m.plan_renews_at.slice(0, 10) : ''}" style="padding:8px"></td><td class="r"><button class="btn btn-dark btn-sm" data-act="setPlan" data-id="${m.id}">Save</button></td></tr>`).join('')}</tbody></table></div></article>`; }
   };
@@ -163,7 +163,7 @@
       act(async () => must(await sb.from('announcements').insert({ tag: $('#nTag').value, title, body: $('#nBody').value.trim() })), 'Posted.', 'news'); }
   });
 
-  try { await Promise.all([loaders.members(), loaders.tickets()]); } catch (e) { console.error(e); return stop('Could not load admin data. <a href="" style="color:var(--fg)">Try again</a>.'); }
+  try { await Promise.all([loaders.members(), loaders.tickets()]); } catch (e) { console.error(e); return stop('Could not load the Founder page. <a href="" style="color:var(--fg)">Try again</a>.'); }
   const start = (location.hash || '').slice(1); if (V[start] && start !== 'tickets' && start !== 'members') await loaders[start]();
   show(V[start] ? start : 'tickets'); $('#gate').hidden = true;
 })();
