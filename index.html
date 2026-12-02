@@ -300,6 +300,15 @@ canvas.chart { width: 100%; height: 100%; min-height: 340px; display: block; tou
 input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; background: linear-gradient(90deg, var(--crimson) var(--fill, 50%), var(--line-2) var(--fill, 50%)); outline-offset: 6px; }
 input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; background: var(--chrome); border: 0; clip-path: polygon(30% 0, 100% 0, 100% 70%, 70% 100%, 0 100%, 0 30%); cursor: grab; }
 input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; background: #e6e8ee; border: 0; border-radius: 0; cursor: grab; }
+.rr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rr button { padding: 8px 0; border: 0; background: #121216; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--muted); font: 600 13px/1 var(--f-num); cursor: pointer; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%); transition: color .2s, background .2s; }
+.rr button:hover { color: var(--fg); }
+.rr button[aria-checked="true"] { background: var(--crimson); color: #fff; box-shadow: none; }
+.rr button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.sltp { display: flex; gap: 3px; height: 8px; margin-top: 4px; }
+.sltp i { display: block; height: 100%; }
+.sltp .sl { flex: 1 1 0; background: #ff5d73; }
+.sltp .tp { flex: 2 1 0; background: var(--bull); transition: flex-grow .4s; }
 .gauge-wrap { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: center; padding-top: 6px; border-top: 1px solid var(--line); }
 .gauge { width: 120px; height: auto; }
 .lots { font: 400 40px/1 var(--f-display); }
@@ -704,14 +713,14 @@ footer { border-top: 1px solid var(--line); padding-top: 56px; padding-bottom: c
             <div class="tv-box tv-chart" id="tvChart" aria-label="Live chart for the selected symbol, in Malaysia time"></div>
           </div>
           <aside class="risk" aria-label="Position size calculator">
-            <div class="pane-h">Position size <small>$10 / pip / lot</small></div>
+            <div class="pane-h">Position size <small>1% risk per trade</small></div>
             <div class="calc">
-              <div class="field"><div class="field-top"><label for="calcBal">Account</label><output id="outBal" for="calcBal">$10,000</output></div>
-                <input type="range" id="calcBal" min="500" max="100000" step="500" value="10000"></div>
-              <div class="field"><div class="field-top"><label for="calcRisk">Risk</label><output id="outRisk" for="calcRisk">1.0%</output></div>
-                <input type="range" id="calcRisk" min="0.25" max="5" step="0.25" value="1"></div>
-              <div class="field"><div class="field-top"><label for="calcStop">Stop loss</label><output id="outStop" for="calcStop">25 pips</output></div>
-                <input type="range" id="calcStop" min="5" max="150" step="1" value="25"></div>
+              <div class="field"><div class="field-top"><label for="calcBal">Account</label><output id="outBal" for="calcBal">$1,000</output></div>
+                <input type="range" id="calcBal" min="100" max="5000" step="100" value="1000"></div>
+              <div class="field"><div class="field-top"><span id="rrLbl">Risk : reward</span><output id="outRR">1:2</output></div>
+                <div class="rr" role="radiogroup" aria-labelledby="rrLbl"><button type="button" role="radio" aria-checked="false" data-rr="1">1:1</button><button type="button" role="radio" aria-checked="true" data-rr="2">1:2</button><button type="button" role="radio" aria-checked="false" data-rr="3">1:3</button></div></div>
+              <div class="field"><div class="field-top"><span>SL · TP</span><output id="outSLTP">50 · 100 pips</output></div>
+                <div class="sltp" aria-hidden="true"><i class="sl"></i><i class="tp" id="tpBar"></i></div></div>
               <div class="gauge-wrap">
                 <svg class="gauge" viewBox="0 0 132 80" aria-hidden="true">
                   <path d="M12 72 A54 54 0 0 1 120 72" fill="none" stroke="#37383f" stroke-width="10"/>
@@ -720,9 +729,9 @@ footer { border-top: 1px solid var(--line); padding-top: 56px; padding-bottom: c
                   <circle cx="66" cy="72" r="4" fill="#ecebe6"/>
                 </svg>
                 <div>
-                  <div class="lots" id="lots">0.40<small>LOTS</small></div>
-                  <div class="risk-line" id="riskLine">Risking $100 · $4.00 per pip</div>
-                  <div class="risk-tag" id="riskTag" style="color:var(--bull)">Conservative</div>
+                  <div class="lots" id="lots">0.02<small>LOTS</small></div>
+                  <div class="risk-line" id="riskLine">Risk $10 · target $20 · $0.20 per pip</div>
+                  <div class="risk-tag" id="riskTag" style="color:var(--bull)">Break even at 33% wins</div>
                 </div>
               </div>
             </div>
@@ -1284,24 +1293,33 @@ footer { border-top: 1px solid var(--line); padding-top: 56px; padding-bottom: c
   symSel.addEventListener('change', () => { sym = symSel.value; if (termLoaded) loadChart(); });
   $$('[data-tf]').forEach(b => b.addEventListener('click', () => { $$('[data-tf]').forEach(x => x.setAttribute('aria-selected', String(x === b))); tf = b.dataset.tf; if (termLoaded) loadChart(); }));
 
-  // ---------- terminal: position size ----------
-  const bal = $('#calcBal'), risk = $('#calcRisk'), stop = $('#calcStop');
+  // ---------- terminal: position size (1% risk, 50-pip stop, take profit 50 pips per R) ----------
+  const bal = $('#calcBal'), rrBtns = $$('.rr button'), RISK_PCT = 1, SL = 50;
+  let RR = 2;
   const lotsEl = $('#lots'), gArc = $('#gaugeArc'), needle = $('#gaugeNeedle');
-  const calcState = { lots: 0.4, frac: 0.2 };
+  const calcState = { lots: 0.02, frac: 2 / 3 };
+  const fmtLots = l => l >= 0.0095 ? l.toFixed(2) : l.toFixed(3);
+  const usd = v => '$' + v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
   function paintRange(el) { el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); }
-  function applyCalc() { lotsEl.innerHTML = calcState.lots.toFixed(2) + '<small>LOTS</small>'; gArc.setAttribute('stroke-dashoffset', String(100 - calcState.frac * 100)); needle.style.transform = `rotate(${-90 + calcState.frac * 180}deg)`; }
+  function applyCalc() { lotsEl.innerHTML = fmtLots(calcState.lots) + '<small>LOTS</small>'; gArc.setAttribute('stroke-dashoffset', String(100 - calcState.frac * 100)); needle.style.transform = `rotate(${-90 + calcState.frac * 180}deg)`; }
   function calc() {
-    [bal, risk, stop].forEach(paintRange);
-    const B = +bal.value, R = +risk.value, S = +stop.value; const riskUsd = B * R / 100; const lots = riskUsd / (S * 10);
-    $('#outBal').textContent = '$' + B.toLocaleString('en-US'); $('#outRisk').textContent = (Number.isInteger(R) ? R.toFixed(1) : String(R)) + '%'; $('#outStop').textContent = S + ' pips';
-    $('#riskLine').textContent = `Risking $${riskUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })} · $${(lots * 10).toFixed(2)} per pip`;
-    const tag = $('#riskTag'); const col = R <= 1 ? C.bull : R <= 2 ? C.violet2 : C.bear;
-    tag.textContent = R <= 1 ? 'Conservative' : R <= 2 ? 'Standard' : 'Aggressive'; tag.style.color = col; gArc.setAttribute('stroke', col);
-    const frac = Math.min(1, R / 5);
+    paintRange(bal);
+    const B = +bal.value, TP = SL * RR, riskUsd = B * RISK_PCT / 100, lots = riskUsd / (SL * 10);
+    $('#outBal').textContent = '$' + B.toLocaleString('en-US'); $('#outRR').textContent = '1:' + RR; $('#outSLTP').textContent = `${SL} · ${TP} pips`;
+    $('#tpBar').style.flexGrow = RR;
+    rrBtns.forEach(b => b.setAttribute('aria-checked', String(+b.dataset.rr === RR)));
+    $('#riskLine').textContent = `Risk ${usd(riskUsd)} · target ${usd(riskUsd * RR)} · ${usd(lots * 10)} per pip` + (lots < 0.0095 ? ' · under 0.01 lot: use a cent or micro account' : '');
+    const tag = $('#riskTag'); tag.textContent = `Break even at ${Math.round(100 / (RR + 1))}% wins`; tag.style.color = C.bull; gArc.setAttribute('stroke', C.bull);
+    const frac = RR / 3;
     if (hasGsap && !reduce) gsap.to(calcState, { lots, frac, duration: .5, ease: 'power3.out', overwrite: true, onUpdate: applyCalc });
     else { calcState.lots = lots; calcState.frac = frac; applyCalc(); }
   }
-  [bal, risk, stop].forEach(el => el.addEventListener('input', calc)); calc();
+  bal.addEventListener('input', calc);
+  rrBtns.forEach((b, i) => {
+    b.addEventListener('click', () => { RR = +b.dataset.rr; calc(); });
+    b.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0; if (!d) return; e.preventDefault(); const n = rrBtns[(i + d + 3) % 3]; n.focus(); n.click(); });
+  });
+  calc();
 
   // ---------- terminal: economic calendar ----------
   // Live on the published site: the Pages workflow downloads ForexFactory's weekly feed into calendar.json
