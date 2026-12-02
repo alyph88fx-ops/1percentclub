@@ -100,9 +100,8 @@
 <script src="intro.js"></script>
 <script>
 (async () => {
-  // the logo intro plays once, right after signing in or confirming an email
-  const justIn = (() => { try { return sessionStorage.getItem('1pc-intro') === '1'; } catch (e) { return false; } })() || /access_token=/.test(location.hash);
-  if (justIn) OnePCIntro(/type=signup/.test(location.hash) ? 'Welcome to the club' : 'Welcome back');
+  // the logo intro plays every time the desk opens
+  OnePCIntro(/type=signup/.test(location.hash) ? 'Welcome to the club' : 'Welcome back');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(pointer: fine)').matches;
   const hasGsap = typeof window.gsap !== 'undefined';
