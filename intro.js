@@ -34,7 +34,8 @@ window.OnePCIntro = function (kicker) {
   const zooming = new Promise(r => { revealed = r; });
   const finish = () => { if (gone) return; gone = true; revealed(); if (gate) gate.style.visibility = ''; ov.remove(); };
 
-  const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+  const SPEED = 2, OUT_SPEED = 1.8;   // overall pace: higher is quicker
+  const tl = gsap.timeline({ defaults: { ease: 'power3.out' } }).timeScale(SPEED);
   tl.from(q('.in-glow'), { scale: .4, opacity: 0, duration: 1 }, 0)
     .from(q('.in-grid'), { opacity: 0, duration: .8 }, 0)
     .fromTo(q('.in-scan'), { top: '0%', opacity: .9 }, { top: '100%', opacity: 0, duration: 1.1, ease: 'power1.inOut' }, .05)
@@ -64,10 +65,10 @@ window.OnePCIntro = function (kicker) {
       .to(q('.in-one'), { scale: 26, duration: .8, ease: 'power3.in', transformOrigin: '60% 49%' }, '<')
       .to(ov.querySelectorAll('.in-glow, .in-grid'), { opacity: 0, duration: .5 }, '<')
       .to(ov, { opacity: 0, duration: .35, ease: 'power1.in' }, '-=.3');
-    if (skipped) out.timeScale(3);
+    out.timeScale(skipped ? 5 : OUT_SPEED);
   });
 
-  const skip = () => { if (skipped) return; skipped = true; tl.timeScale(4); if (out) out.timeScale(3); };
+  const skip = () => { if (skipped) return; skipped = true; tl.timeScale(6); if (out) out.timeScale(5); };
   ov.addEventListener('click', skip);
   addEventListener('keydown', e => { if (!gone && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) skip(); });
   setTimeout(finish, 15000);   // never block the page
