@@ -17,6 +17,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="desk.css">
+<style>
+  .founder-enter { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 50% 42%, rgba(220,20,60,.22), rgba(10,10,12,.98) 55%), #0a0a0c; }
+  .fe-inner { display: grid; justify-items: center; gap: 16px; text-align: center; }
+  .fe-inner svg { height: clamp(80px, 16vh, 140px); width: auto; filter: drop-shadow(0 0 18px rgba(255,45,85,.55)); }
+  .fe-k { font: 700 11px/1 var(--f-ui); letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
+  .fe-inner .btn { font-size: 15px; padding: 16px 26px; }
+  .fe-out { border: 0; background: none; color: var(--dim); font: 600 11px/1 var(--f-ui); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; padding: 8px; }
+  .fe-out:hover { color: var(--fg); }
+</style>
 </head>
 <body>
 <div class="noise" aria-hidden="true"></div>
@@ -123,7 +132,22 @@
 
   let recovering = false;
   sb.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') { recovering = true; show('new'); } });
-  sb.auth.getSession().then(({ data }) => { if (data.session && !recovering && !/type=recovery/.test(location.hash)) location.replace(next); });
+  sb.auth.getSession().then(async ({ data }) => {
+    if (!data.session || recovering || /type=recovery/.test(location.hash)) return;
+    let founder = false;
+    try { const r = await sb.from('profiles').select('is_admin').eq('id', data.session.user.id).single(); founder = !!(r.data && r.data.is_admin); } catch (e) {}
+    if (!founder) return location.replace(next);
+    // browsers only allow sound after a tap, so the founder taps to enter
+    const pane = document.createElement('div');
+    pane.className = 'founder-enter';
+    pane.innerHTML = `<div class="fe-inner"><svg viewBox="190 296 124 286" aria-hidden="true"><path fill="#ff2d55" fill-rule="evenodd" d="M228.5 306.75H303.25V568.25H226.75V367.25H200.25ZM242.5 319.25L218.75 354.75H240.25V554.75H289.75V319.25Z"/></svg>
+      <p class="fe-k">Signed in · Founder</p><button class="btn btn-red" type="button" id="feGo">Enter, Master J.</button>
+      <button class="fe-out" type="button" id="feOut">Not you? Sign out</button></div>`;
+    document.body.appendChild(pane);
+    $('#feGo').focus();
+    $('#feGo').addEventListener('click', () => { const ctx = unlockAudio(); pane.remove(); founderWelcome(ctx); });
+    $('#feOut').addEventListener('click', async () => { await sb.auth.signOut(); pane.remove(); });
+  });
 
 
   /* ---------- founder greeting: voice + chime (browsers only allow sound after a click, so it runs on Sign in) ---------- */
@@ -173,6 +197,15 @@
     ng.gain.setValueAtTime(.0001, bt); ng.gain.exponentialRampToValueAtTime(.12, bt + .005); ng.gain.exponentialRampToValueAtTime(.0001, bt + .45);
     ns.connect(bp).connect(ng).connect(bus); ns.start(bt);
   } catch (e) {} }
+  // Start sound during a tap: resume the audio engine and play one silent sample (needed on iPhone),
+  // and ask Safari to play even with the silent switch on.
+  function unlockAudio() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    let ctx = null;
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.resume) ctx.resume().catch(() => {});
+      const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0); } catch (e) {}
+    return ctx;
+  }
   async function founderWelcome(ctx) {
     if (/^account\.html/.test(next)) try { sessionStorage.setItem('1pc-no-intro', '1'); } catch (e) {}
     const intro = OnePCIntro('Welcome back', { hold: true });
@@ -186,7 +219,7 @@
 
   forms.in.addEventListener('submit', async e => { e.preventDefault(); const f = forms.in, email = $('#inEmail').value.trim(), pw = $('#inPass').value;
     if (!validEmail(email)) return say(f, 'Enter a valid email address.'); if (!pw) return say(f, 'Enter your password.');
-    let actx = null; try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (err) {}   // made during the click so sound is allowed
+    const actx = unlockAudio();   // unlocked during the tap itself, or phones keep it silent
     busy(f, true); const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
     if (error) { busy(f, false); return say(f, friendly(error)); }
     let founder = false; try { const r = await sb.from('profiles').select('is_admin').eq('id', data.user.id).single(); founder = !!(r.data && r.data.is_admin); } catch (err) {}
